@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alerta de Falha de Motores — Regressão Logística</title>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-color: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent-blue: #2563eb;
+      --accent-blue-dark: #1d4ed8;
+
+      --ok-bg: #ecfdf5;
+      --ok-border: #10b981;
+      --ok-text: #065f46;
+      --ok-badge: #059669;
+
+      --alert-bg: #fef2f2;
+      --alert-border: #ef4444;
+      --alert-text: #991b1b;
+      --alert-badge: #dc2626;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Cabeçalho */
+    .header {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .header-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .header-eyebrow {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-blue);
+    }
+
+    .header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .header p {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .header-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+
+    /* Grade Principal */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 410px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .card-subtitle {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      margin-bottom: 18px;
+    }
+
+    /* Simulador de Temperatura */
+    .temp-input-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .temp-input-row label {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+    }
+
+    .temp-number-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border-color);
+      border-radius: 8px;
+      padding: 6px 10px;
+      transition: border-color 0.15s;
+    }
+
+    .temp-number-wrap:focus-within {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .temp-number-wrap input[type="number"] {
+      width: 74px;
+      border: none;
+      background: transparent;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+
+    .temp-unit {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .slider-wrap {
+      margin-bottom: 18px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+      accent-color: var(--accent-blue);
+    }
+
+    .slider-bounds {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Banner de Status */
+    .status-banner {
+      border-radius: 10px;
+      padding: 16px 18px;
+      border: 2px solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+    }
+
+    .status-banner.normal {
+      background-color: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .status-banner.alert {
+      background-color: var(--alert-bg);
+      border-color: var(--alert-border);
+      color: var(--alert-text);
+    }
+
+    .status-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #ffffff;
+    }
+
+    .status-banner.normal .status-icon {
+      background-color: var(--ok-badge);
+    }
+
+    .status-banner.alert .status-icon {
+      background-color: var(--alert-badge);
+    }
+
+    .status-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.85;
+    }
+
+    .status-text {
+      font-size: 1.2rem;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .status-hint {
+      font-size: 0.82rem;
+      margin-top: 2px;
+      opacity: 0.9;
+    }
+
+    /* Métricas em Tempo Real */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .metric-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .metric-name {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-value.prob-normal {
+      color: var(--ok-badge);
+    }
+
+    .metric-value.prob-alert {
+      color: var(--alert-badge);
+    }
+
+    /* Barra de Probabilidade */
+    .prob-bar-container {
+      margin-top: 6px;
+    }
+
+    .prob-bar-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .prob-bar-track {
+      position: relative;
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .prob-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.15s ease, background-color 0.2s ease;
+    }
+
+    .prob-bar-threshold {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #0f172a;
+      opacity: 0.65;
+    }
+
+    /* Card dos Parâmetros do Modelo */
+    .param-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .param-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 10px 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      gap: 12px;
+    }
+
+    .param-label {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .param-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .formula-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      color: #1e3a8a;
+    }
+
+    .formula-box code {
+      display: block;
+      margin-top: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #1e40af;
+      word-break: break-word;
+    }
+
+    /* Gráfico SVG */
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 20px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .legend-line {
+      width: 22px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--accent-blue);
+    }
+
+    .legend-dashed {
+      width: 22px;
+      height: 0;
+      border-top: 2px dashed #64748b;
+    }
+
+    .legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .legend-dot.ok {
+      background: #10b981;
+      border: 2px solid #065f46;
+    }
+
+    .legend-dot.fail {
+      background: #ef4444;
+      border: 2px solid #7f1d1d;
+    }
+
+    .legend-dot.operator {
+      width: 13px;
+      height: 13px;
+      background: #f59e0b;
+      border: 2.5px solid #0f172a;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translate(-50%, -115%);
+      transition: opacity 0.12s;
+      white-space: nowrap;
+      z-index: 10;
+    }
+
+    /* Tabela de Dados da Fábrica */
+    .table-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .table-note {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    th {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+    }
+
+    tbody tr {
+      cursor: pointer;
+      transition: background-color 0.12s;
+    }
+
+    tbody tr:hover {
+      background-color: #eff6ff;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .pill-ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid #a7f3d0;
+    }
+
+    .pill-fail {
+      background: var(--alert-bg);
+      color: var(--alert-text);
+      border: 1px solid #fecaca;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="header-title-group">
+        <span class="header-eyebrow">Monitoramento Preditivo — Chão de Fábrica</span>
+        <h1>Alerta de Falha de Motores</h1>
+        <p>Modelo de Regressão Logística ajustado localmente a partir do histórico de 12 motores da fábrica.</p>
+      </div>
+      <div class="header-badge">
+        <span class="header-dot"></span>
+        Processamento 100% local no navegador
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- Coluna Esquerda: Simulador + Parâmetros -->
+      <div class="stack">
+        <section class="card" aria-labelledby="simulador-titulo">
+          <h2 class="card-title" id="simulador-titulo">Simulador de Temperatura</h2>
+          <p class="card-subtitle">Ajuste a temperatura medida no motor para avaliar o risco de falha em tempo real.</p>
+
+          <div class="temp-input-row">
+            <label for="temp-number">Temperatura do Motor</label>
+            <div class="temp-number-wrap">
+              <input id="temp-number" type="number" min="40" max="120" step="0.1" value="75" aria-label="Temperatura em graus Celsius">
+              <span class="temp-unit">°C</span>
+            </div>
+          </div>
+
+          <div class="slider-wrap">
+            <input id="temp-slider" type="range" min="40" max="120" step="0.1" value="75" aria-label="Controle deslizante de temperatura">
+            <div class="slider-bounds">
+              <span>40 °C</span>
+              <span>80 °C</span>
+              <span>120 °C</span>
+            </div>
+          </div>
+
+          <div id="status-banner" class="status-banner normal" role="status" aria-live="polite">
+            <div class="status-icon" id="status-icon"></div>
+            <div>
+              <div class="status-label">Status de Decisão (Corte: 50%)</div>
+              <div class="status-text" id="status-text">Operação Normal</div>
+              <div class="status-hint" id="status-hint">Probabilidade abaixo do limite de 50%.</div>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-name">Valor Linear (z = a·x + b)</div>
+              <div class="metric-value" id="metric-z">0,0000</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-name">Probabilidade de Falha (P)</div>
+              <div class="metric-value prob-normal" id="metric-prob">0,0%</div>
+            </div>
+          </div>
+
+          <div class="prob-bar-container">
+            <div class="prob-bar-header">
+              <span>0% (Seguro)</span>
+              <span>Corte: 50%</span>
+              <span>100% (Crítico)</span>
+            </div>
+            <div class="prob-bar-track">
+              <div class="prob-bar-fill" id="prob-bar-fill"></div>
+              <div class="prob-bar-threshold" title="Limiar de corte: 50%"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="modelo-titulo">
+          <h2 class="card-title" id="modelo-titulo">Modelo Ajustado (Máxima Verossimilhança)</h2>
+          <p class="card-subtitle">Coeficientes calculados automaticamente em JavaScript a partir dos 12 registros reais.</p>
+
+          <div class="param-list">
+            <div class="param-row">
+              <span class="param-label">Coeficiente angular (<strong>a</strong>)</span>
+              <span class="param-val" id="param-a">—</span>
+            </div>
+            <div class="param-row">
+              <span class="param-label">Intercepto (<strong>b</strong>)</span>
+              <span class="param-val" id="param-b">—</span>
+            </div>
+            <div class="param-row">
+              <span class="param-label">Temperatura de corte (P = 50%)</span>
+              <span class="param-val" id="param-cutoff">—</span>
+            </div>
+            <div class="param-row">
+              <span class="param-label">Iterações (Newton-Raphson)</span>
+              <span class="param-val" id="param-iters">—</span>
+            </div>
+          </div>
+
+          <div class="formula-box">
+            Equação logística ajustada para o chão de fábrica:
+            <code id="formula-display">z = a · x + b | P = 1 / (1 + e^(-z))</code>
+          </div>
+        </section>
+      </div>
+
+      <!-- Coluna Direita: Gráfico Sigmoide -->
+      <section class="card" aria-labelledby="grafico-titulo">
+        <h2 class="card-title" id="grafico-titulo">Curva em "S" (Sigmoide) de Probabilidade de Falha</h2>
+        <p class="card-subtitle">Curva P(x) entre 40 °C e 120 °C, ocorrências reais da fábrica (0 ou 1) e ponto atual do operador.</p>
+
+        <div class="chart-wrapper">
+          <svg id="sigmoid-chart" class="chart-svg" viewBox="0 0 760 460" role="img" aria-label="Gráfico da curva sigmoide de probabilidade de falha por temperatura"></svg>
+          <div id="chart-tooltip" class="chart-tooltip"></div>
+        </div>
+
+        <div class="chart-legend" aria-label="Legenda do gráfico">
+          <span class="legend-item"><span class="legend-line"></span> Curva Sigmoide P(x)</span>
+          <span class="legend-item"><span class="legend-dot ok"></span> Dados reais: Não falhou (0)</span>
+          <span class="legend-item"><span class="legend-dot fail"></span> Dados reais: Falhou (1)</span>
+          <span class="legend-item"><span class="legend-dot operator"></span> Temperatura selecionada</span>
+          <span class="legend-item"><span class="legend-dashed"></span> Corte de 50% (z = 0)</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Tabela de Dados Reais -->
+    <section class="card" aria-labelledby="tabela-titulo">
+      <div class="table-header">
+        <div>
+          <h2 class="card-title" id="tabela-titulo">Histórico Coletado pela Fábrica (12 Motores)</h2>
+          <p class="card-subtitle" style="margin-bottom: 0;">Base utilizada no ajuste do modelo. Clique em qualquer linha para simular a temperatura daquele motor.</p>
+        </div>
+        <span class="table-note">0 = Operação Normal | 1 = Falhou</span>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Motor</th>
+              <th>Temperatura (°C)</th>
+              <th>Falhou (Real)</th>
+              <th>Valor z</th>
+              <th>Probabilidade Prevista</th>
+              <th>Classificação do Modelo (50%)</th>
+            </tr>
+          </thead>
+          <tbody id="dataset-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Dados reais coletados pela fábrica
+      const DADOS_FABRICA = [
+        { motor: "M01", temp: 45, falhou: 0 },
+        { motor: "M02", temp: 52, falhou: 0 },
+        { motor: "M03", temp: 60, falhou: 0 },
+        { motor: "M04", temp: 68, falhou: 0 },
+        { motor: "M05", temp: 74, falhou: 0 },
+        { motor: "M06", temp: 78, falhou: 1 },
+        { motor: "M07", temp: 82, falhou: 0 },
+        { motor: "M08", temp: 85, falhou: 1 },
+        { motor: "M09", temp: 92, falhou: 1 },
+        { motor: "M10", temp: 98, falhou: 1 },
+        { motor: "M11", temp: 105, falhou: 1 },
+        { motor: "M12", temp: 112, falhou: 1 }
+      ];
+
+      const TEMP_MIN = 40;
+      const TEMP_MAX = 120;
+
+      // Função sigmoide numericamente estável
+      function sigmoid(z) {
+        if (z >= 0) {
+          return 1 / (1 + Math.exp(-z));
+        }
+        const ez = Math.exp(z);
+        return ez / (1 + ez);
+      }
+
+      // Log-verossimilhança negativa para busca de linha (line search)
+      function negativeLogLikelihood(xs, ys, a, b) {
+        let nll = 0;
+        for (let i = 0; i < xs.length; i++) {
+          const z = a * xs[i] + b;
+          // log(1 + e^z) estável: max(z, 0) + log1p(e^-|z|)
+          const log1pExp = Math.max(z, 0) + Math.log1p(Math.exp(-Math.abs(z)));
+          nll += log1pExp - ys[i] * z;
+        }
+        return nll;
+      }
+
+      /**
+       * Ajusta z = a * x + b por Máxima Verossimilhança (Newton-Raphson / IRLS)
+       * utilizando padronização interna das temperaturas para máxima precisão numérica.
+       */
+      function ajustarRegressaoLogisticaMLE(dados) {
+        const n = dados.length;
+        const xsRaw = dados.map((d) => d.temp);
+        const ys = dados.map((d) => d.falhou);
+
+        const mediaX = xsRaw.reduce((acc, v) => acc + v, 0) / n;
+        const varX = xsRaw.reduce((acc, v) => acc + (v - mediaX) ** 2, 0) / n;
+        const desvioX = Math.sqrt(varX);
+        const xsNorm = xsRaw.map((x) => (x - mediaX) / desvioX);
+
+        let aNorm = 0;
+        let bNorm = 0;
+        let iteracoes = 0;
+        const maxIter = 100;
+        const tol = 1e-12;
+
+        for (let iter = 1; iter <= maxIter; iter++) {
+          iteracoes = iter;
+          let gradA = 0;
+          let gradB = 0;
+          let hAA = 0;
+          let hAB = 0;
+          let hBB = 0;
+
+          for (let i = 0; i < n; i++) {
+            const p = sigmoid(aNorm * xsNorm[i] + bNorm);
+            const erro = p - ys[i];
+            const w = Math.max(p * (1 - p), 1e-15);
+
+            gradA += erro * xsNorm[i];
+            gradB += erro;
+
+            hAA += w * xsNorm[i] * xsNorm[i];
+            hAB += w * xsNorm[i];
+            hBB += w;
+          }
+
+          if (Math.max(Math.abs(gradA), Math.abs(gradB)) < tol) {
+            break;
+          }
+
+          const det = hAA * hBB - hAB * hAB;
+          if (Math.abs(det) < 1e-18) {
+            break;
+          }
+
+          const passoA = (hBB * gradA - hAB * gradB) / det;
+          const passoB = (-hAB * gradA + hAA * gradB) / det;
+
+          // Busca de linha (backtracking) garantindo redução da log-verossimilhança negativa
+          const nllAtual = negativeLogLikelihood(xsNorm, ys, aNorm, bNorm);
+          let alpha = 1.0;
+          while (alpha > 1e-6) {
+            const candA = aNorm - alpha * passoA;
+            const candB = bNorm - alpha * passoB;
+            if (negativeLogLikelihood(xsNorm, ys, candA, candB) <= nllAtual + 1e-12) {
+              aNorm = candA;
+              bNorm = candB;
+              break;
+            }
+            alpha *= 0.5;
+          }
+
+          if (Math.max(Math.abs(alpha * passoA), Math.abs(alpha * passoB)) < tol) {
+            break;
+          }
+        }
+
+        // Converte os parâmetros padronizados de volta para a escala original em °C
+        const a = aNorm / desvioX;
+        const b = bNorm - (aNorm * mediaX) / desvioX;
+        const tempCorte50 = -b / a;
+
+        return { a, b, tempCorte50, iteracoes };
+      }
+
+      // Formatação numérica em pt-BR
+      function formatarNumero(valor, casas) {
+        return valor.toLocaleString("pt-BR", {
+          minimumFractionDigits: casas,
+          maximumFractionDigits: casas
+        });
+      }
+
+      const modelo = ajustarRegressaoLogisticaMLE(DADOS_FABRICA);
+
+      // Referências DOM
+      const tempNumberEl = document.getElementById("temp-number");
+      const tempSliderEl = document.getElementById("temp-slider");
+      const statusBannerEl = document.getElementById("status-banner");
+      const statusIconEl = document.getElementById("status-icon");
+      const statusTextEl = document.getElementById("status-text");
+      const statusHintEl = document.getElementById("status-hint");
+      const metricZEl = document.getElementById("metric-z");
+      const metricProbEl = document.getElementById("metric-prob");
+      const probBarFillEl = document.getElementById("prob-bar-fill");
+
+      const paramAEl = document.getElementById("param-a");
+      const paramBEl = document.getElementById("param-b");
+      const paramCutoffEl = document.getElementById("param-cutoff");
+      const paramItersEl = document.getElementById("param-iters");
+      const formulaDisplayEl = document.getElementById("formula-display");
+      const datasetTbodyEl = document.getElementById("dataset-tbody");
+
+      const svgEl = document.getElementById("sigmoid-chart");
+      const tooltipEl = document.getElementById("chart-tooltip");
+
+      // Preenche os parâmetros do modelo ajustado
+      paramAEl.textContent = formatarNumero(modelo.a, 6);
+      paramBEl.textContent = formatarNumero(modelo.b, 6);
+      paramCutoffEl.textContent = `${formatarNumero(modelo.tempCorte50, 2)} °C`;
+      paramItersEl.textContent = `${modelo.iteracoes}`;
+
+      const sinalB = modelo.b >= 0 ? "+" : "-";
+      formulaDisplayEl.textContent =
+        `z = ${formatarNumero(modelo.a, 4)} · x ${sinalB} ${formatarNumero(Math.abs(modelo.b), 4)}  |  P = 1 / (1 + e^(-z))`;
+
+      // Ícones SVG inline para o banner
+      const ICONE_NORMAL =
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+      const ICONE_ALERTA =
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>';
+
+      // Geometria do gráfico SVG
+      const SVG_W = 760;
+      const SVG_H = 460;
+      const PAD = { top: 28, right: 32, bottom: 58, left: 72 };
+      const PLOT_W = SVG_W - PAD.left - PAD.right;
+      const PLOT_H = SVG_H - PAD.top - PAD.bottom;
+
+      function xToPx(temp) {
+        return PAD.left + ((temp - TEMP_MIN) / (TEMP_MAX - TEMP_MIN)) * PLOT_W;
+      }
+
+      function yToPx(prob) {
+        return PAD.top + (1 - prob) * PLOT_H;
+      }
+
+      function criarSvgEl(tag, attrs) {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (const [chave, valor] of Object.entries(attrs)) {
+          el.setAttribute(chave, String(valor));
+        }
+        return el;
+      }
+
+      // Elementos dinâmicos do marcador do operador no gráfico
+      let opVLine, opHLine, opDot, opLabelBg, opLabelText;
+
+      function construirGraficoBase() {
+        svgEl.innerHTML = "";
+
+        // Fundo da área de plotagem
+        svgEl.appendChild(
+          criarSvgEl("rect", {
+            x: PAD.left,
+            y: PAD.top,
+            width: PLOT_W,
+            height: PLOT_H,
+            fill: "#f8fafc",
+            stroke: "#cbd5e1",
+            "stroke-width": 1
+          })
+        );
+
+        // Faixa sutil de zona de alerta (>= 50%)
+        svgEl.appendChild(
+          criarSvgEl("rect", {
+            x: PAD.left,
+            y: PAD.top,
+            width: PLOT_W,
+            height: PLOT_H * 0.5,
+            fill: "#fef2f2",
+            opacity: 0.45
+          })
+        );
+
+        // Grades horizontais (0, 0.25, 0.50, 0.75, 1.00)
+        const yTicks = [0, 0.25, 0.5, 0.75, 1];
+        for (const t of yTicks) {
+          const py = yToPx(t);
+          const isCutoff = t === 0.5;
+
+          svgEl.appendChild(
+            criarSvgEl("line", {
+              x1: PAD.left,
+              y1: py,
+              x2: PAD.left + PLOT_W,
+              y2: py,
+              stroke: isCutoff ? "#64748b" : "#e2e8f0",
+              "stroke-width": isCutoff ? 1.8 : 1,
+              "stroke-dasharray": isCutoff ? "6 5" : "none"
+            })
+          );
+
+          const label = criarSvgEl("text", {
+            x: PAD.left - 10,
+            y: py + 4,
+            "text-anchor": "end",
+            "font-size": 12,
+            "font-weight": isCutoff ? 700 : 500,
+            fill: isCutoff ? "#0f172a" : "#475569"
+          });
+          label.textContent = `${Math.round(t * 100)}% (${formatarNumero(t, t === 0 || t === 1 ? 0 : 2)})`;
+          svgEl.appendChild(label);
+        }
+
+        // Grades verticais (40 a 120 °C de 10 em 10)
+        for (let temp = 40; temp <= 120; temp += 10) {
+          const px = xToPx(temp);
+          svgEl.appendChild(
+            criarSvgEl("line", {
+              x1: px,
+              y1: PAD.top,
+              x2: px,
+              y2: PAD.top + PLOT_H,
+              stroke: "#e2e8f0",
+              "stroke-width": 1
+            })
+          );
+
+          const label = criarSvgEl("text", {
+            x: px,
+            y: PAD.top + PLOT_H + 20,
+            "text-anchor": "middle",
+            "font-size": 12,
+            fill: "#475569"
+          });
+          label.textContent = `${temp}°C`;
+          svgEl.appendChild(label);
+        }
+
+        // Marcação da temperatura de corte (P = 50%)
+        if (modelo.tempCorte50 >= TEMP_MIN && modelo.tempCorte50 <= TEMP_MAX) {
+          const cx = xToPx(modelo.tempCorte50);
+          const cy = yToPx(0.5);
+          svgEl.appendChild(
+            criarSvgEl("line", {
+              x1: cx,
+              y1: cy,
+              x2: cx,
+              y2: PAD.top + PLOT_H,
+              stroke: "#94a3b8",
+              "stroke-width": 1.3,
+              "stroke-dasharray": "4 4"
+            })
+          );
+          const corteTag = criarSvgEl("text", {
+            x: cx + 6,
+            y: cy - 8,
+            "font-size": 11,
+            "font-weight": 700,
+            fill: "#475569"
+          });
+          corteTag.textContent = `Corte 50%: ${formatarNumero(modelo.tempCorte50, 1)} °C`;
+          svgEl.appendChild(corteTag);
+        }
+
+        // Rótulos dos eixos
+        const eixoXLabel = criarSvgEl("text", {
+          x: PAD.left + PLOT_W / 2,
+          y: SVG_H - 12,
+          "text-anchor": "middle",
+          "font-size": 13,
+          "font-weight": 700,
+          fill: "#1e293b"
+        });
+        eixoXLabel.textContent = "Temperatura do Motor (°C)";
+        svgEl.appendChild(eixoXLabel);
+
+        const eixoYLabel = criarSvgEl("text", {
+          x: 18,
+          y: PAD.top + PLOT_H / 2,
+          "text-anchor": "middle",
+          "font-size": 13,
+          "font-weight": 700,
+          fill: "#1e293b",
+          transform: `rotate(-90 18 ${PAD.top + PLOT_H / 2})`
+        });
+        eixoYLabel.textContent = "Probabilidade de Falha P(x) / Real (0 ou 1)";
+        svgEl.appendChild(eixoYLabel);
+
+        // Curva Sigmoide P(x) de 40 °C a 120 °C
+        const pontosCurva = [];
+        const passo = 0.5;
+        for (let t = TEMP_MIN; t <= TEMP_MAX; t += passo) {
+          const z = modelo.a * t + modelo.b;
+          const p = sigmoid(z);
+          pontosCurva.push(`${xToPx(t).toFixed(2)},${yToPx(p).toFixed(2)}`);
+        }
+
+        svgEl.appendChild(
+          criarSvgEl("polyline", {
+            points: pontosCurva.join(" "),
+            fill: "none",
+            stroke: "#2563eb",
+            "stroke-width": 3.2,
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round"
+          })
+        );
+
+        // Pontos reais da fábrica (y = 0 ou y = 1)
+        const grupoPontosReais = criarSvgEl("g", {});
+        for (const item of DADOS_FABRICA) {
+          const px = xToPx(item.temp);
+          const py = yToPx(item.falhou);
+          const falhou = item.falhou === 1;
+
+          const circulo = criarSvgEl("circle", {
+            cx: px,
+            cy: py,
+            r: 6.2,
+            fill: falhou ? "#ef4444" : "#10b981",
+            stroke: falhou ? "#7f1d1d" : "#065f46",
+            "stroke-width": 2,
+            style: "cursor: pointer;"
+          });
+
+          circulo.addEventListener("mouseenter", () => {
+            const rectSvg = svgEl.getBoundingClientRect();
+            const escalaX = rectSvg.width / SVG_W;
+            const escalaY = rectSvg.height / SVG_H;
+            tooltipEl.innerHTML =
+              `<strong>${item.motor}</strong> — ${item.temp} °C<br>` +
+              `Ocorrência real: <strong>${falhou ? "Falhou (1)" : "Normal (0)"}</strong>`;
+            tooltipEl.style.left = `${px * escalaX}px`;
+            tooltipEl.style.top = `${py * escalaY}px`;
+            tooltipEl.style.opacity = "1";
+          });
+
+          circulo.addEventListener("mouseleave", () => {
+            tooltipEl.style.opacity = "0";
+          });
+
+          circulo.addEventListener("click", () => {
+            definirTemperatura(item.temp);
+          });
+
+          grupoPontosReais.appendChild(circulo);
+        }
+        svgEl.appendChild(grupoPontosReais);
+
+        // Linhas-guia e marcador do operador
+        opVLine = criarSvgEl("line", {
+          stroke: "#d97706",
+          "stroke-width": 1.6,
+          "stroke-dasharray": "4 3"
+        });
+        opHLine = criarSvgEl("line", {
+          stroke: "#d97706",
+          "stroke-width": 1.6,
+          "stroke-dasharray": "4 3"
+        });
+        opDot = criarSvgEl("circle", {
+          r: 8,
+          fill: "#f59e0b",
+          stroke: "#0f172a",
+          "stroke-width": 2.5
+        });
+        opLabelBg = criarSvgEl("rect", {
+          rx: 6,
+          ry: 6,
+          height: 24,
+          fill: "#0f172a"
+        });
+        opLabelText = criarSvgEl("text", {
+          "font-size": 12,
+          "font-weight": 700,
+          fill: "#ffffff",
+          "text-anchor": "middle"
+        });
+
+        svgEl.appendChild(opVLine);
+        svgEl.appendChild(opHLine);
+        svgEl.appendChild(opDot);
+        svgEl.appendChild(opLabelBg);
+        svgEl.appendChild(opLabelText);
+      }
+
+      function preencherTabela() {
+        datasetTbodyEl.innerHTML = "";
+        for (const item of DADOS_FABRICA) {
+          const z = modelo.a * item.temp + modelo.b;
+          const p = sigmoid(z);
+          const pct = p * 100;
+          const alerta = p >= 0.5;
+
+          const tr = document.createElement("tr");
+          tr.title = `Clique para simular ${item.temp} °C (${item.motor})`;
+          tr.innerHTML = `
+            <td><strong>${item.motor}</strong></td>
+            <td>${item.temp} °C</td>
+            <td><span class="pill ${item.falhou === 1 ? "pill-fail" : "pill-ok"}">${item.falhou} — ${item.falhou === 1 ? "Sim" : "Não"}</span></td>
+            <td>${formatarNumero(z, 3)}</td>
+            <td>${formatarNumero(pct, 1)}%</td>
+            <td><span class="pill ${alerta ? "pill-fail" : "pill-ok"}">${alerta ? "Alerta: Risco de Falha" : "Operação Normal"}</span></td>
+          `;
+          tr.addEventListener("click", () => definirTemperatura(item.temp));
+          datasetTbodyEl.appendChild(tr);
+        }
+      }
+
+      function atualizarSimulador(temp) {
+        const z = modelo.a * temp + modelo.b;
+        const p = sigmoid(z);
+        const pct = p * 100;
+        const emAlerta = p >= 0.5;
+
+        // Atualiza métricas numéricas
+        metricZEl.textContent = formatarNumero(z, 4);
+        metricProbEl.textContent = `${formatarNumero(pct, 1)}%`;
+        metricProbEl.className = `metric-value ${emAlerta ? "prob-alert" : "prob-normal"}`;
+
+        // Atualiza barra de probabilidade
+        probBarFillEl.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+        probBarFillEl.style.backgroundColor = emAlerta ? "#ef4444" : "#10b981";
+
+        // Atualiza banner de status
+        if (emAlerta) {
+          statusBannerEl.className = "status-banner alert";
+          statusIconEl.innerHTML = ICONE_ALERTA;
+          statusTextEl.textContent = "Alerta: Risco de Falha";
+          statusHintEl.textContent = `Probabilidade de ${formatarNumero(pct, 1)}% (igual ou superior ao corte de 50%).`;
+        } else {
+          statusBannerEl.className = "status-banner normal";
+          statusIconEl.innerHTML = ICONE_NORMAL;
+          statusTextEl.textContent = "Operação Normal";
+          statusHintEl.textContent = `Probabilidade de ${formatarNumero(pct, 1)}% (abaixo do corte de 50%).`;
+        }
+
+        // Atualiza marcador no gráfico SVG
+        const px = xToPx(temp);
+        const py = yToPx(p);
+
+        opVLine.setAttribute("x1", px);
+        opVLine.setAttribute("y1", py);
+        opVLine.setAttribute("x2", px);
+        opVLine.setAttribute("y2", PAD.top + PLOT_H);
+
+        opHLine.setAttribute("x1", PAD.left);
+        opHLine.setAttribute("y1", py);
+        opHLine.setAttribute("x2", px);
+        opHLine.setAttribute("y2", py);
+
+        opDot.setAttribute("cx", px);
+        opDot.setAttribute("cy", py);
+
+        const textoTag = `${formatarNumero(temp, 1)} °C | ${formatarNumero(pct, 1)}%`;
+        opLabelText.textContent = textoTag;
+
+        const larguraTag = Math.max(120, textoTag.length * 7.5 + 18);
+        let tagX = px;
+        if (tagX - larguraTag / 2 < PAD.left + 4) {
+          tagX = PAD.left + 4 + larguraTag / 2;
+        } else if (tagX + larguraTag / 2 > PAD.left + PLOT_W - 4) {
+          tagX = PAD.left + PLOT_W - 4 - larguraTag / 2;
+        }
+
+        // Posiciona a etiqueta acima ou abaixo do ponto para não cortar nas bordas
+        const acima = py > PAD.top + 38;
+        const tagY = acima ? py - 36 : py + 14;
+
+        opLabelBg.setAttribute("x", tagX - larguraTag / 2);
+        opLabelBg.setAttribute("y", tagY);
+        opLabelBg.setAttribute("width", larguraTag);
+
+        opLabelText.setAttribute("x", tagX);
+        opLabelText.setAttribute("y", tagY + 16);
+      }
+
+      function limitarTemperatura(val) {
+        if (Number.isNaN(val)) return 75;
+        return Math.min(TEMP_MAX, Math.max(TEMP_MIN, val));
+      }
+
+      function definirTemperatura(temp) {
+        const t = limitarTemperatura(temp);
+        tempNumberEl.value = t;
+        tempSliderEl.value = t;
+        atualizarSimulador(t);
+      }
+
+      // Sincronização slider <-> campo numérico
+      tempSliderEl.addEventListener("input", () => {
+        const val = parseFloat(tempSliderEl.value);
+        tempNumberEl.value = val;
+        atualizarSimulador(val);
+      });
+
+      tempNumberEl.addEventListener("input", () => {
+        const raw = tempNumberEl.value.replace(",", ".");
+        const val = parseFloat(raw);
+        if (!Number.isNaN(val) && val >= TEMP_MIN && val <= TEMP_MAX) {
+          tempSliderEl.value = val;
+          atualizarSimulador(val);
+        }
+      });
+
+      tempNumberEl.addEventListener("change", () => {
+        const raw = tempNumberEl.value.replace(",", ".");
+        const val = limitarTemperatura(parseFloat(raw));
+        definirTemperatura(val);
+      });
+
+      // Inicialização
+      construirGraficoBase();
+      preencherTabela();
+      definirTemperatura(75);
+    })();
+  </script>
+</body>
+</html>
